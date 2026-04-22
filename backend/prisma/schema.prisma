@@ -1,0 +1,191 @@
+// packages/api/prisma/schema.prisma
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Enums ────────────────────────────────────────────────────────────────────
+
+enum ClinicStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+}
+
+enum AppointmentStatus {
+  PENDING
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCESS
+  FAILED
+  REFUNDED
+}
+
+enum PaymentMethod {
+  ONLINE
+  AT_CLINIC
+}
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+}
+
+enum CmsPage {
+  home
+  treatment
+  doctor
+  about
+  contact
+  reviews
+}
+
+// ─── Models ───────────────────────────────────────────────────────────────────
+
+model Clinic {
+  id           String        @id @default(cuid())
+  name         String
+  email        String        @unique
+  passwordHash String
+  phone        String
+  address      String?
+  status       ClinicStatus  @default(ACTIVE)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  // Relations
+  doctors      Doctor[]
+  treatments   Treatment[]
+  appointments Appointment[]
+  patients     Patient[]
+  payments     Payment[]
+  cmsContent   CmsContent[]
+}
+
+model Treatment {
+  id          String   @id @default(cuid())
+  clinicId    String
+  name        String
+  description String?
+  category    String?
+  duration    Int      // minutes
+  price       Float    // INR
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  clinic       Clinic        @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  appointments Appointment[]
+
+  @@index([clinicId])
+}
+
+model Doctor {
+  id             String   @id @default(cuid())
+  clinicId       String
+  name           String
+  specialization String
+  experience     Int      // years
+  bio            String?
+  image          String?
+  phone          String?
+  email          String?
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  clinic       Clinic        @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  appointments Appointment[]
+
+  @@index([clinicId])
+}
+
+model Patient {
+  id             String    @id @default(cuid())
+  clinicId       String
+  name           String
+  email          String?
+  phone          String
+  age            Int?
+  gender         Gender?
+  address        String?
+  medicalHistory String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  clinic       Clinic        @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  appointments Appointment[]
+
+  @@index([clinicId])
+}
+
+model Appointment {
+  id            String            @id @default(cuid())
+  clinicId      String
+  treatmentId   String
+  doctorId      String
+  patientId     String?
+  patientName   String
+  patientEmail  String
+  patientPhone  String
+  date          DateTime
+  time          String            // "HH:MM"
+  status        AppointmentStatus @default(PENDING)
+  paymentMethod PaymentMethod
+  notes         String?
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+
+  clinic    Clinic     @relation(fields: [clinicId],   references: [id], onDelete: Cascade)
+  treatment Treatment  @relation(fields: [treatmentId], references: [id])
+  doctor    Doctor     @relation(fields: [doctorId],    references: [id])
+  patient   Patient?   @relation(fields: [patientId],   references: [id])
+  payment   Payment?
+
+  @@unique([doctorId, date, time])   // prevents double-booking
+  @@index([clinicId])
+  @@index([date])
+}
+
+model Payment {
+  id                String        @id @default(cuid())
+  clinicId          String
+  appointmentId     String        @unique
+  amount            Float
+  status            PaymentStatus @default(PENDING)
+  method            PaymentMethod
+  razorpayOrderId   String?
+  razorpayPaymentId String?
+  razorpaySignature String?
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  clinic      Clinic      @relation(fields: [clinicId],      references: [id], onDelete: Cascade)
+  appointment Appointment @relation(fields: [appointmentId], references: [id])
+
+  @@index([clinicId])
+}
+
+model CmsContent {
+  id        String   @id @default(cuid())
+  clinicId  String
+  page      CmsPage
+  content   Json     @default("{}")
+  updatedAt DateTime @updatedAt
+
+  clinic Clinic @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+
+  @@unique([clinicId, page], name: "clinicId_page")
+  @@index([clinicId])
+}

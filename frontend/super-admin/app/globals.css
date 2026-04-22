@@ -1,0 +1,37 @@
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;600&family=DM+Sans:wght@300;400;500&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --cream:      #F8F5F0;
+  --charcoal:   #1C1C1C;
+  --sage:       #7A9E7E;
+  --sage-light: #B8D4BB;
+  --sage-dark:  #4A6E4E;
+  --border:     #E8E2D9;
+  --muted:      #8A8278;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'DM Sans', sans-serif; font-weight: 300; -webkit-font-smoothing: antialiased; }
+h1, h2, h3 { font-family: 'Cormorant Garamond', serif; font-weight: 300; }
+
+/* ── Skeleton shimmer animation ── */
+@keyframes shimmer {
+  0%   { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+/* ── Star button hover (reviews page) ── */
+.starBtn:hover {
+  transform: scale(1.2);
+}
+
+/* ── Sign out button hover ── */
+.signOutBtn:hover {
+  background: rgba(255,255,255,0.0625) !important;
+  color: #fff !important;
+}
+
